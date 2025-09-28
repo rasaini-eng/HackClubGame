@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Dot Jumper</title>
+  <style>
+    canvas {
+      background: #eee;
+      display: block;
+      margin: 20px auto;
+      border: 2px solid #333;
+    }
+    #restartBtn {
+      display: none;
+      margin: 0 auto;
+      padding: 10px 20px;
+      font-size: 16px;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    #restartBtn:hover {
+      background-color: #0056b3;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" width="800" height="200"></canvas>
+  <button id="restartBtn">Restart</button>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const restartBtn = document.getElementById('restartBtn');
+
+    let player, obstacles, gameOver, lastSpawn;
+
+    function initGame() {
+      player = {
+        x: 50,
+        y: 150,
+        radius: 10,
+        velocityY: 0,
+        gravity: 1,
+        jumpStrength: -15,
+        isJumping: false
+      };
+      obstacles = [];
+      gameOver = false;
+      lastSpawn = Date.now();
+      restartBtn.style.display = 'none';
+      update();
+    }
+
+    function spawnObstacle() {
+      const type = Math.random() < 0.5 ? 'low' : 'high';
+      const radius = 20;
+      const y = type === 'low' ? 160 : 100;
+      const spacing = 300 + Math.random() * 200;
+
+      obstacles.push({
+        x: canvas.width + spacing,
+        y: y,
+        radius: radius,
+        type: type
+      });
+    }
+
+    function drawPlayer() {
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+      ctx.fillStyle = 'blue';
+      ctx.fill();
+    }
+
+    function drawObstacle(ob) {
+      ctx.beginPath();
+      ctx.arc(ob.x, ob.y, ob.radius, 0, Math.PI * 2);
+      ctx.fillStyle = ob.type === 'low' ? 'red' : 'purple';
+      ctx.fill();
+    }
+
+    function checkCollision(ob) {
+      let dx = player.x - ob.x;
+      let dy = player.y - ob.y;
+      let distance = Math.sqrt(dx * dx + dy * dy);
+      return distance < player.radius + ob.radius;
+    }
+
+    function update() {
+      if (gameOver) return;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      player.velocityY += player.gravity;
+      player.y += player.velocityY;
+
+      if (player.y > 150) {
+        player.y = 150;
+        player.velocityY = 0;
+        player.isJumping = false;
+      }
+
+      if (Date.now() - lastSpawn > 1000 + Math.random() * 1000) {
+        spawnObstacle();
+        lastSpawn = Date.now();
+      }
+
+      obstacles.forEach(ob => {
+        ob.x -= 4;
+        drawObstacle(ob);
+        if (checkCollision(ob)) {
+          gameOver = true;
+          restartBtn.style.display = 'block';
+        }
+      });
+
+      obstacles = obstacles.filter(ob => ob.x + ob.radius > 0);
+
+      drawPlayer();
+      requestAnimationFrame(update);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !player.isJumping && !gameOver) {
+        player.velocityY = player.jumpStrength;
+        player.isJumping = true;
+      }
+    });
+
+    restartBtn.addEventListener('click', () => {
+      initGame();
+    });
+
+    initGame();
+  </script>
+</body>
+</html>
